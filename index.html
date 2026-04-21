@@ -1,0 +1,720 @@
+
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: var(--font-sans); }
+  #app { min-height: 600px; padding: 1rem 0; color: var(--color-text-primary); }
+
+  .screen { display: none; }
+  .screen.active { display: block; }
+
+  /* --- FIELD SELECT --- */
+  .field-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin-top: 1.5rem; }
+  .field-card {
+    background: var(--color-background-primary);
+    border: 0.5px solid var(--color-border-secondary);
+    border-radius: var(--border-radius-lg);
+    padding: 1.25rem 1rem;
+    cursor: pointer;
+    transition: border-color 0.15s, transform 0.1s;
+    text-align: center;
+  }
+  .field-card:hover { border-color: var(--color-border-primary); transform: translateY(-2px); }
+  .field-card .fc-icon { font-size: 28px; margin-bottom: 8px; }
+  .field-card .fc-name { font-size: 15px; font-weight: 500; }
+  .field-card .fc-desc { font-size: 12px; color: var(--color-text-secondary); margin-top: 4px; }
+
+  /* --- GAME SCREEN --- */
+  .game-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; flex-wrap: wrap; gap: 8px; }
+  .timer-box { display: flex; align-items: center; gap: 8px; }
+  .timer-num { font-size: 22px; font-weight: 500; transition: color 0.3s; }
+  .timer-num.urgent { color: var(--color-text-danger); }
+  .score-box { font-size: 14px; color: var(--color-text-secondary); }
+  .score-val { font-size: 18px; font-weight: 500; color: var(--color-text-primary); }
+
+  .progress-section { margin-bottom: 1rem; }
+  .progress-label { font-size: 12px; color: var(--color-text-secondary); margin-bottom: 6px; display: flex; justify-content: space-between; }
+  .alpha-bar { display: flex; gap: 2px; flex-wrap: wrap; }
+  .alpha-cell {
+    width: 22px; height: 22px; border-radius: 4px; font-size: 10px; font-weight: 500;
+    display: flex; align-items: center; justify-content: center;
+    background: var(--color-background-secondary);
+    color: var(--color-text-tertiary);
+    border: 0.5px solid var(--color-border-tertiary);
+    transition: all 0.2s;
+  }
+  .alpha-cell.done { background: #1D9E75; color: white; border-color: #1D9E75; }
+  .alpha-cell.skipped { background: #BA7517; color: white; border-color: #BA7517; }
+  .alpha-cell.current { background: #378ADD; color: white; border-color: #378ADD; transform: scale(1.15); }
+
+  .word-area {
+    background: var(--color-background-primary);
+    border: 0.5px solid var(--color-border-secondary);
+    border-radius: var(--border-radius-lg);
+    padding: 1.25rem;
+    margin-bottom: 1rem;
+  }
+  .word-letter-badge {
+    display: inline-block;
+    background: #378ADD; color: white;
+    font-size: 13px; font-weight: 500;
+    padding: 3px 10px; border-radius: 20px;
+    margin-bottom: 10px;
+  }
+  .word-hint-text { font-size: 13px; color: var(--color-text-secondary); margin-bottom: 12px; }
+  .word-display { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 14px; min-height: 44px; align-items: center; }
+  .letter-box {
+    width: 38px; height: 44px;
+    border: 1.5px solid var(--color-border-secondary);
+    border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px; font-weight: 500;
+    text-transform: uppercase;
+    transition: background 0.3s, border-color 0.3s, transform 0.2s;
+  }
+  .letter-box.correct { background: #1D9E75; border-color: #1D9E75; color: white; }
+  .letter-box.present { background: #BA7517; border-color: #BA7517; color: white; }
+  .letter-box.absent { background: var(--color-background-secondary); border-color: var(--color-border-tertiary); color: var(--color-text-secondary); }
+  .letter-box.revealed { background: #185FA5; border-color: #185FA5; color: white; }
+  .letter-box.bounce { animation: bounce 0.4s ease; }
+
+  @keyframes bounce {
+    0%,100% { transform: translateY(0); }
+    50% { transform: translateY(-8px); }
+  }
+  @keyframes shake {
+    0%,100% { transform: translateX(0); }
+    25% { transform: translateX(-6px); }
+    75% { transform: translateX(6px); }
+  }
+  .shake { animation: shake 0.3s ease; }
+
+  .guesses-history { max-height: 120px; overflow-y: auto; margin-bottom: 12px; display: flex; flex-direction: column; gap: 6px; }
+  .guess-row { display: flex; gap: 4px; }
+  .guess-cell {
+    width: 28px; height: 30px; border-radius: 4px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 12px; font-weight: 500; text-transform: uppercase;
+  }
+  .guess-cell.c { background: #1D9E75; color: white; }
+  .guess-cell.p { background: #BA7517; color: white; }
+  .guess-cell.a { background: var(--color-background-secondary); color: var(--color-text-secondary); border: 0.5px solid var(--color-border-tertiary); }
+
+  .input-row { display: flex; gap: 8px; align-items: center; }
+  .guess-input {
+    flex: 1; padding: 8px 12px; font-size: 15px;
+    border: 0.5px solid var(--color-border-secondary);
+    border-radius: var(--border-radius-md);
+    background: var(--color-background-secondary);
+    color: var(--color-text-primary);
+    outline: none;
+    text-transform: uppercase;
+  }
+  .guess-input:focus { border-color: var(--color-border-primary); }
+
+  .btn {
+    padding: 8px 14px; font-size: 13px; font-weight: 500;
+    border: 0.5px solid var(--color-border-secondary);
+    border-radius: var(--border-radius-md);
+    cursor: pointer;
+    background: var(--color-background-primary);
+    color: var(--color-text-primary);
+    transition: background 0.15s, transform 0.1s;
+    white-space: nowrap;
+  }
+  .btn:hover { background: var(--color-background-secondary); }
+  .btn:active { transform: scale(0.97); }
+  .btn-primary { background: #378ADD; color: white; border-color: #378ADD; }
+  .btn-primary:hover { background: #185FA5; }
+  .btn-skip { background: #BA7517; color: white; border-color: #BA7517; }
+  .btn-skip:hover { background: #854F0B; }
+  .btn-hint { background: #534AB7; color: white; border-color: #534AB7; }
+  .btn-hint:hover { background: #3C3489; }
+
+  .action-row { display: flex; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+  .hint-cost { font-size: 11px; color: var(--color-text-tertiary); margin-top: 4px; }
+
+  /* overlay flash */
+  .red-flash { position: fixed; top:0;left:0;right:0;bottom:0; background: rgba(226,75,74,0.07); pointer-events: none; z-index: 999; opacity: 0; transition: opacity 0.5s; }
+  .red-flash.show { opacity: 1; }
+
+  /* --- RESULT SCREEN --- */
+  .result-header { text-align: center; margin-bottom: 1.5rem; }
+  .result-score { font-size: 42px; font-weight: 500; color: #378ADD; }
+  .result-label { font-size: 14px; color: var(--color-text-secondary); margin-top: 4px; }
+  .stat-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin-bottom: 1.5rem; }
+  .stat-card { background: var(--color-background-secondary); border-radius: var(--border-radius-md); padding: 0.75rem; text-align: center; }
+  .stat-card .sv { font-size: 22px; font-weight: 500; }
+  .stat-card .sl { font-size: 11px; color: var(--color-text-secondary); margin-top: 2px; }
+
+  .result-table-wrap { overflow-x: auto; margin-bottom: 1.5rem; }
+  table.rt { width: 100%; border-collapse: collapse; font-size: 13px; }
+  table.rt th { padding: 8px 10px; text-align: left; font-weight: 500; color: var(--color-text-secondary); border-bottom: 0.5px solid var(--color-border-tertiary); }
+  table.rt td { padding: 7px 10px; border-bottom: 0.5px solid var(--color-border-tertiary); }
+  .status-badge {
+    display: inline-block; padding: 2px 8px; border-radius: 20px; font-size: 11px; font-weight: 500;
+  }
+  .status-bildin { background: #E1F5EE; color: #0F6E56; }
+  .status-atladin { background: #FAEEDA; color: #854F0B; }
+  .status-sure { background: #FCEBEB; color: #A32D2D; }
+
+  canvas#confetti-canvas { position: fixed; top: 0; left: 0; width: 100%; height: 100%; pointer-events: none; z-index: 9999; }
+  
+  .field-title { font-size: 20px; font-weight: 500; margin-bottom: 4px; }
+  .field-subtitle { font-size: 14px; color: var(--color-text-secondary); }
+  
+  .success-msg { color: #1D9E75; font-size: 13px; font-weight: 500; margin-top: 6px; min-height: 18px; }
+  .error-msg { color: #E24B4A; font-size: 13px; margin-top: 6px; min-height: 18px; }
+</style>
+
+<div id="app">
+  <div id="screen-select" class="screen active">
+    <h2 class="sr-only">Mesleki A-Z Maratonu alan seçim ekranı</h2>
+    <p class="field-title">Mesleki A-Z Maratonu</p>
+    <p class="field-subtitle">Bir meslek alanı seç, A'dan Z'ye terimleri tahmin et!</p>
+    <div class="field-grid" id="field-grid"></div>
+  </div>
+
+  <div id="screen-game" class="screen">
+    <h2 class="sr-only">Oyun ekranı</h2>
+    <div class="game-header">
+      <div class="timer-box">
+        <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="7" stroke="currentColor" stroke-width="1.2"/><path d="M8 4v4l2.5 2.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+        <span class="timer-num" id="timer-display">6:00</span>
+      </div>
+      <div class="score-box">Puan: <span class="score-val" id="score-display">0</span></div>
+    </div>
+
+    <div class="progress-section">
+      <div class="progress-label">
+        <span>Alfabe İlerlemesi</span>
+        <span id="progress-text">A → Z</span>
+      </div>
+      <div class="alpha-bar" id="alpha-bar"></div>
+    </div>
+
+    <div class="word-area" id="word-area">
+      <div class="word-letter-badge" id="current-letter-badge">A Harfi</div>
+      <div class="word-hint-text" id="word-hint"></div>
+      <div class="word-display" id="word-display"></div>
+      <div class="guesses-history" id="guesses-history"></div>
+      <div class="input-row">
+        <input class="guess-input" id="guess-input" type="text" placeholder="Tahmininizi yazın..." autocomplete="off" autocorrect="off" spellcheck="false" />
+        <button class="btn btn-primary" id="btn-guess">Gir</button>
+      </div>
+      <div class="success-msg" id="success-msg"></div>
+      <div class="error-msg" id="error-msg"></div>
+      <div class="action-row">
+        <button class="btn btn-skip" id="btn-skip">Pas Geç</button>
+        <button class="btn btn-hint" id="btn-hint">Harf Al (-50)</button>
+      </div>
+    </div>
+    <div class="red-flash" id="red-flash"></div>
+  </div>
+
+  <div id="screen-result" class="screen">
+    <h2 class="sr-only">Sonuç ekranı</h2>
+    <div class="result-header">
+      <div class="result-score" id="final-score">0</div>
+      <div class="result-label">Performans Analizi</div>
+    </div>
+    <div class="stat-grid" id="stat-grid"></div>
+    <div class="result-table-wrap">
+      <table class="rt">
+        <thead><tr><th>Harf</th><th>Terim</th><th>Tahmin</th><th>Durum</th></tr></thead>
+        <tbody id="result-tbody"></tbody>
+      </table>
+    </div>
+    <div style="text-align:center;">
+      <button class="btn btn-primary" onclick="resetGame()">Tekrar Oyna</button>
+    </div>
+  </div>
+</div>
+
+<canvas id="confetti-canvas"></canvas>
+<script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.9.2/dist/confetti.browser.min.js"></script>
+
+<script>
+// ── DATA ────────────────────────────────────────────────────
+const FIELDS = {
+  yazilim: {
+    name: "Yazılım", icon: "💻", desc: "Kodlama terimleri",
+    terms: {
+      A: { word: "API", hint: "Sistemlerin birbirleriyle konuşmasını sağlayan arayüz." },
+      B: { word: "BACKEND", hint: "Uygulamanın görünmez sunucu tarafı." },
+      C: { word: "CACHE", hint: "Hızlı erişim için geçici veri saklama." },
+      D: { word: "DEBUG", hint: "Koddaki hataları bulma ve düzeltme süreci." },
+      E: { word: "ENDPOINT", hint: "API'nin istekleri kabul ettiği URL noktası." },
+      F: { word: "FRONTEND", hint: "Kullanıcının doğrudan gördüğü arayüz katmanı." },
+      G: { word: "GIT", hint: "Kod sürüm takip sistemi." },
+      H: { word: "HOOK", hint: "React'ta durum ve yaşam döngüsü yöneten fonksiyon." },
+      I: { word: "INDEX", hint: "Veritabanı sorgularını hızlandıran yapı." },
+      J: { word: "JSON", hint: "Veri alışverişi için hafif metin formatı." },
+      K: { word: "KERNEL", hint: "İşletim sisteminin çekirdek katmanı." },
+      L: { word: "LOOP", hint: "Bir kod bloğunu tekrar tekrar çalıştıran yapı." },
+      M: { word: "MUTEX", hint: "Eş zamanlı erişimi kontrol eden kilit mekanizması." },
+      N: { word: "NULL", hint: "Değer yokluğunu temsil eden özel veri tipi." },
+      O: { word: "OOP", hint: "Nesne tabanlı programlama paradigması." },
+      P: { word: "PROMISE", hint: "Asenkron işlemlerin sonucunu temsil eden nesne." },
+      Q: { word: "QUEUE", hint: "İlk giren ilk çıkar veri yapısı." },
+      R: { word: "RUNTIME", hint: "Programın çalıştığı ortam ve zaman." },
+      S: { word: "STACK", hint: "Son giren ilk çıkar veri yapısı." },
+      T: { word: "TOKEN", hint: "Kimlik doğrulamada kullanılan şifreli veri parçası." },
+      U: { word: "UI", hint: "Kullanıcı arayüzü tasarımı." },
+      V: { word: "VERSION", hint: "Yazılımın gelişim aşamasını belirten numara." },
+      W: { word: "WEBHOOK", hint: "Olay tabanlı HTTP geri çağrı mekanizması." },
+      X: { word: "XML", hint: "Veri depolama ve taşıma için işaretleme dili." },
+      Y: { word: "YARN", hint: "JavaScript paket yönetim aracı." },
+      Z: { word: "ZERO", hint: "Programlamada başlangıç indis değeri." }
+    }
+  },
+  mimarlik: {
+    name: "Mimarlık", icon: "🏛️", desc: "Yapı terimleri",
+    terms: {
+      A: { word: "AKSONO", hint: "Yapıların üç boyutlu çizim tekniği." },
+      B: { word: "BATIS", hint: "Güneşin battığı yön, binaların konumlandırılmasında önemli." },
+      C: { word: "CEPHE", hint: "Binanın dış görünüşünü oluşturan yüzey." },
+      D: { word: "DETAY", hint: "Yapı elemanlarının büyütülmüş çizimi." },
+      E: { word: "ESTETIK", hint: "Güzellik ve biçem üzerine felsefi yaklaşım." },
+      F: { word: "FACADE", hint: "Binanın ana giriş cephesi." },
+      G: { word: "GALERI", hint: "Yapı içinde uzun koridor ya da sanat mekanı." },
+      H: { word: "HATIL", hint: "Duvar içine yerleştirilen yatay çelik ya da beton eleman." },
+      I: { word: "ISIDUR", hint: "Yapıda ısı yalıtımı sağlayan katman." },
+      J: { word: "JIPON", hint: "Betonarme döşemelerde kalıp boşluğu." },
+      K: { word: "KUBUR", hint: "Bina içindeki tesisat borusu." },
+      L: { word: "LENTO", hint: "Kapı ve pencere üstündeki yatay taşıyıcı kiriş." },
+      M: { word: "MODUL", hint: "Tasarımda ölçü birimi ve tekrar eden eleman." },
+      N: { word: "NIKET", hint: "Duvar içine oyulmuş dekoratif girintili alan." },
+      O: { word: "ORTAJ", hint: "Bina ön yüzündeki çıkma." },
+      P: { word: "PARSEL", hint: "Kadastro haritasında arazi bölünme birimi." },
+      Q: { word: "QUADRA", hint: "Kare planlı yapı düzenlemesi." },
+      R: { word: "RAMP", hint: "Engelsiz erişim için eğimli geçiş elemanı." },
+      S: { word: "SAÇAK", hint: "Çatının duvar dışına taşan yatay kısmı." },
+      T: { word: "TEMEL", hint: "Yapının zemine oturduğu taşıyıcı alt yapı." },
+      U: { word: "ULAMA", hint: "Yapı elemanlarının birbirine eklenme detayı." },
+      V: { word: "VOLTA", hint: "Kemerli ya da kubbeli tavan örtüsü." },
+      W: { word: "WATT", hint: "Aydınlatma ve enerji planlamada temel birim." },
+      X: { word: "XENOS", hint: "Misafir odası, konut planlamasında antik kavram." },
+      Y: { word: "YAPI", hint: "İnşaat faaliyeti ile ortaya çıkan her türlü eser." },
+      Z: { word: "ZEMIN", hint: "Binanın üzerine kurulduğu ilk kat veya toprak katı." }
+    }
+  },
+  tip: {
+    name: "Tıp", icon: "🩺", desc: "Tıbbi terimler",
+    terms: {
+      A: { word: "ANTIJEN", hint: "Bağışıklık sisteminin yanıt verdiği yabancı madde." },
+      B: { word: "BIOPSI", hint: "Doku örneği alınarak yapılan tanı yöntemi." },
+      C: { word: "CERRAHI", hint: "Kesici araçlarla yapılan tedavi yöntemi." },
+      D: { word: "DIYALIZ", hint: "Böbrek yetersizliğinde kan temizleme yöntemi." },
+      E: { word: "EMBOLI", hint: "Damarı tıkayan pıhtı ya da hava baloncuğu." },
+      F: { word: "FEBRIL", hint: "Ateşle seyreden tıbbi durum." },
+      G: { word: "GASTER", hint: "Mide; sindirim sisteminin kese şeklindeki organı." },
+      H: { word: "HEMOGLOBIN", hint: "Kırmızı kan hücrelerinde oksijen taşıyan protein." },
+      I: { word: "INSIZYON", hint: "Cerrahi girişimde yapılan kesi." },
+      J: { word: "JANDİS", hint: "Cilt ve gözlerin sarardığı karaciğer belirtisi." },
+      K: { word: "KORTEKS", hint: "Beyin ya da böbreğin dış katmanı." },
+      L: { word: "LESYON", hint: "Dokuda hasar gören anormal bölge." },
+      M: { word: "METASTAZ", hint: "Kanserin orijin dokusundan başka yerlere yayılması." },
+      N: { word: "NEKROZ", hint: "Doku ve hücre ölümü." },
+      O: { word: "OSTEOPOROZ", hint: "Kemik yoğunluğunun azalması hastalığı." },
+      P: { word: "PROGNOZ", hint: "Hastalığın seyrine ilişkin tıbbi tahmin." },
+      Q: { word: "QUINSY", hint: "Bademcik çevresi apsesi." },
+      R: { word: "REFLEKS", hint: "İstemsiz ve otomatik sinir tepkisi." },
+      S: { word: "SERUM", hint: "Kan hücrelerinden ayrılmış sıvı kısım veya damar yolu sıvısı." },
+      T: { word: "TROMBOZ", hint: "Damar içinde pıhtı oluşması." },
+      U: { word: "ULTASON", hint: "Ses dalgalarıyla iç organları görüntüleme yöntemi." },
+      V: { word: "VARICE", hint: "Toplardamarlarda genişleme ve çarpılma." },
+      W: { word: "WARFARIN", hint: "Pıhtı oluşumunu önleyen antikoagülan ilaç." },
+      X: { word: "XENOGREFT", hint: "Farklı türden alınan doku ya da organ nakli." },
+      Y: { word: "YARIK DAMAK", hint: "Konjenital ağız damağı gelişim bozukluğu." },
+      Z: { word: "ZOONOZ", hint: "Hayvanlardan insanlara geçen bulaşıcı hastalık." }
+    }
+  },
+  hukuk: {
+    name: "Hukuk", icon: "⚖️", desc: "Hukuki terimler",
+    terms: {
+      A: { word: "AVUKAT", hint: "Hukuki danışmanlık ve savunuculuk yapan meslek." },
+      B: { word: "BERAAT", hint: "Sanığın suçsuz bulunarak serbest bırakılması." },
+      C: { word: "CEZA", hint: "Suç karşılığında uygulanan yaptırım." },
+      D: { word: "DAVA", hint: "Mahkemede hak arama süreci." },
+      E: { word: "ESAS", hint: "Davanın asıl konusu ve numarası." },
+      F: { word: "FERMAN", hint: "Tarihi hükümdar buyruğu." },
+      G: { word: "GOZALTI", hint: "Sorgulamak için kısa süreli özgürlüğü kısıtlama." },
+      H: { word: "HAKKIM", hint: "Hukuki açıdan korunan menfaat ve yetki." },
+      I: { word: "IHALE", hint: "Kamu alımlarında rekabetçi teklif süreci." },
+      J: { word: "JURI", hint: "Vatandaşlardan oluşan yargılama kurulu." },
+      K: { word: "KARAR", hint: "Mahkemenin yargılama sonucundaki hükmü." },
+      L: { word: "LEHE", hint: "Sanık ya da ilgili lehine olan durum." },
+      M: { word: "MAHKEME", hint: "Yargı yetkisini kullanan resmi kurum." },
+      N: { word: "NIZAMNAME", hint: "Hiyerarşide kanunun altında yer alan kural." },
+      O: { word: "ONAMA", hint: "Üst mahkemenin alt mahkeme kararını uygun bulması." },
+      P: { word: "PATENT", hint: "Buluşa verilen yasal koruma belgesi." },
+      Q: { word: "QUOTA", hint: "Hukuki kotalar ve sınırlamalar sistemi." },
+      R: { word: "RESMI", hint: "Devlet ya da yetkili merci tarafından onaylanan." },
+      S: { word: "SAVCI", hint: "Kamu adına suçlamaları yürüten hukuk görevlisi." },
+      T: { word: "TAZMINAT", hint: "Zarar karşılığında ödenen parasal telafi." },
+      U: { word: "UZLASMA", hint: "Tarafların anlaşarak davayı sonlandırması." },
+      V: { word: "VEKALETNAME", hint: "Birine adınıza hareket etme yetkisi veren belge." },
+      W: { word: "WARRANTY", hint: "Ürün güvencesi ve yasal garanti taahhüdü." },
+      X: { word: "XEROGRAFI", hint: "Belge kopyalamada kullanılan teknik." },
+      Y: { word: "YARGITAY", hint: "Türkiye'nin en yüksek yargı mercii." },
+      Z: { word: "ZAPT", hint: "Mülkiyet ya da delile mahkemece el koyma." }
+    }
+  }
+};
+
+const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
+
+// ── STATE ────────────────────────────────────────────────────
+let state = {};
+
+function initState(fieldKey) {
+  const field = FIELDS[fieldKey];
+  state = {
+    fieldKey,
+    terms: field.terms,
+    queue: [...ALPHABET],
+    current: 0,
+    currentLetter: ALPHABET[0],
+    score: 0,
+    hints: 0,
+    timeLeft: 360,
+    timerInterval: null,
+    guesses: [],
+    revealedIndices: [],
+    wordLog: {},
+    gameOver: false
+  };
+  ALPHABET.forEach(l => state.wordLog[l] = { status: 'pending', guessCount: 0 });
+}
+
+// ── UI HELPERS ───────────────────────────────────────────────
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+}
+
+function $(id) { return document.getElementById(id); }
+
+// ── INIT FIELD GRID ──────────────────────────────────────────
+function renderFieldGrid() {
+  const grid = $('field-grid');
+  grid.innerHTML = '';
+  Object.entries(FIELDS).forEach(([key, f]) => {
+    const card = document.createElement('div');
+    card.className = 'field-card';
+    card.innerHTML = `<div class="fc-icon">${f.icon}</div><div class="fc-name">${f.name}</div><div class="fc-desc">${f.desc}</div>`;
+    card.onclick = () => startGame(key);
+    grid.appendChild(card);
+  });
+}
+
+// ── GAME START ───────────────────────────────────────────────
+function startGame(fieldKey) {
+  initState(fieldKey);
+  renderAlphaBar();
+  showScreen('screen-game');
+  loadCurrentWord();
+  startTimer();
+}
+
+function startTimer() {
+  state.timerInterval = setInterval(() => {
+    state.timeLeft--;
+    updateTimerUI();
+    checkRedFlash();
+    if (state.timeLeft <= 0) endGame();
+  }, 1000);
+}
+
+function updateTimerUI() {
+  const m = Math.floor(state.timeLeft / 60);
+  const s = state.timeLeft % 60;
+  const el = $('timer-display');
+  el.textContent = `${m}:${String(s).padStart(2, '0')}`;
+  el.className = 'timer-num' + (state.timeLeft <= 60 ? ' urgent' : '');
+}
+
+function checkRedFlash() {
+  const flash = $('red-flash');
+  if (state.timeLeft <= 60) {
+    flash.classList.add('show');
+    setTimeout(() => flash.classList.remove('show'), 800);
+  }
+}
+
+// ── ALPHA BAR ────────────────────────────────────────────────
+function renderAlphaBar() {
+  const bar = $('alpha-bar');
+  bar.innerHTML = '';
+  ALPHABET.forEach(l => {
+    const cell = document.createElement('div');
+    cell.className = 'alpha-cell';
+    cell.id = 'ac-' + l;
+    cell.textContent = l;
+    bar.appendChild(cell);
+  });
+  updateAlphaBar();
+}
+
+function updateAlphaBar() {
+  ALPHABET.forEach(l => {
+    const cell = $('ac-' + l);
+    if (!cell) return;
+    cell.className = 'alpha-cell';
+    const log = state.wordLog[l];
+    if (l === state.currentLetter) cell.classList.add('current');
+    else if (log.status === 'correct') cell.classList.add('done');
+    else if (log.status === 'skipped') cell.classList.add('skipped');
+  });
+  $('progress-text').textContent = `${state.currentLetter} harfinde`;
+}
+
+// ── LOAD WORD ────────────────────────────────────────────────
+function loadCurrentWord() {
+  const letter = state.currentLetter;
+  const term = state.terms[letter];
+  state.guesses = [];
+  state.revealedIndices = [];
+  $('current-letter-badge').textContent = `${letter} Harfi`;
+  $('word-hint').textContent = term.hint;
+  $('guesses-history').innerHTML = '';
+  $('guess-input').value = '';
+  $('success-msg').textContent = '';
+  $('error-msg').textContent = '';
+  renderWordDisplay();
+  $('score-display').textContent = state.score;
+  updateAlphaBar();
+}
+
+function renderWordDisplay() {
+  const letter = state.currentLetter;
+  const word = state.terms[letter].word;
+  const container = $('word-display');
+  container.innerHTML = '';
+  word.split('').forEach((ch, i) => {
+    const box = document.createElement('div');
+    box.className = 'letter-box';
+    box.id = `lb-${i}`;
+    if (state.revealedIndices.includes(i)) {
+      box.textContent = ch;
+      box.classList.add('revealed');
+    } else {
+      box.textContent = '';
+    }
+    container.appendChild(box);
+  });
+}
+
+// ── GUESS ────────────────────────────────────────────────────
+function submitGuess() {
+  const input = $('guess-input');
+  const raw = input.value.trim().toUpperCase();
+  input.value = '';
+  if (!raw) return;
+
+  const letter = state.currentLetter;
+  const word = state.terms[letter].word;
+  state.wordLog[letter].guessCount++;
+
+  if (raw === word) {
+    // Correct
+    markCorrect();
+  } else {
+    // Wrong
+    addGuessRow(raw, word);
+    showError('Yanlış! Tekrar dene.');
+    animateShake();
+  }
+}
+
+function markCorrect() {
+  const letter = state.currentLetter;
+  const word = state.terms[letter].word;
+  state.wordLog[letter].status = 'correct';
+  state.score += 100;
+  $('success-msg').textContent = `Harika! "${word}" doğru! +100 puan`;
+  $('error-msg').textContent = '';
+
+  // Animate boxes
+  const boxes = $('word-display').querySelectorAll('.letter-box');
+  word.split('').forEach((ch, i) => {
+    setTimeout(() => {
+      if (boxes[i]) {
+        boxes[i].textContent = ch;
+        boxes[i].classList.add('correct', 'bounce');
+      }
+    }, i * 60);
+  });
+
+  // Confetti
+  if (typeof confetti !== 'undefined') {
+    confetti({ particleCount: 60, spread: 70, origin: { y: 0.5 }, colors: ['#1D9E75','#378ADD','#534AB7'] });
+  }
+
+  setTimeout(() => nextWord(), 1200);
+}
+
+function addGuessRow(guess, word) {
+  const hist = $('guesses-history');
+  const row = document.createElement('div');
+  row.className = 'guess-row';
+  const padded = guess.padEnd(word.length, ' ');
+  const letterCount = {};
+  word.split('').forEach(c => letterCount[c] = (letterCount[c] || 0) + 1);
+
+  // Two-pass Wordle coloring
+  const result = Array(word.length).fill('a');
+  const used = Array(word.length).fill(false);
+  const guessUsed = Array(guess.length).fill(false);
+
+  // First pass: correct positions
+  for (let i = 0; i < word.length; i++) {
+    if (i < guess.length && guess[i] === word[i]) {
+      result[i] = 'c';
+      used[i] = true;
+      guessUsed[i] = true;
+    }
+  }
+  // Second pass: present
+  for (let i = 0; i < word.length; i++) {
+    if (result[i] === 'c') continue;
+    if (i < guess.length) {
+      for (let j = 0; j < word.length; j++) {
+        if (!used[j] && guess[i] === word[j]) {
+          result[i] = 'p';
+          used[j] = true;
+          guessUsed[i] = true;
+          break;
+        }
+      }
+    }
+  }
+
+  for (let i = 0; i < word.length; i++) {
+    const cell = document.createElement('div');
+    cell.className = 'guess-cell ' + (i < guess.length ? result[i] : 'a');
+    cell.textContent = i < guess.length ? guess[i] : '';
+    row.appendChild(cell);
+  }
+  hist.appendChild(row);
+  hist.scrollTop = hist.scrollHeight;
+}
+
+function showError(msg) {
+  $('error-msg').textContent = msg;
+  setTimeout(() => { if ($('error-msg')) $('error-msg').textContent = ''; }, 2000);
+}
+
+function animateShake() {
+  const wd = $('word-display');
+  wd.classList.add('shake');
+  setTimeout(() => wd.classList.remove('shake'), 400);
+}
+
+// ── SKIP ────────────────────────────────────────────────────
+function skipWord() {
+  const letter = state.currentLetter;
+  state.wordLog[letter].status = 'skipped';
+  nextWord();
+}
+
+// ── HINT ─────────────────────────────────────────────────────
+function useHint() {
+  const letter = state.currentLetter;
+  const word = state.terms[letter].word;
+  const unRevealed = word.split('').map((_, i) => i).filter(i => !state.revealedIndices.includes(i));
+  if (unRevealed.length === 0) return;
+  const idx = unRevealed[Math.floor(Math.random() * unRevealed.length)];
+  state.revealedIndices.push(idx);
+  state.score = Math.max(0, state.score - 50);
+  state.hints++;
+  $('score-display').textContent = state.score;
+  renderWordDisplay();
+}
+
+// ── NEXT WORD ────────────────────────────────────────────────
+function nextWord() {
+  const letter = state.currentLetter;
+  // Remove current from queue
+  state.queue = state.queue.filter(l => l !== letter);
+  // Find next not-correct letter
+  const pending = state.queue.filter(l => state.wordLog[l].status === 'pending');
+  if (pending.length === 0) {
+    endGame();
+    return;
+  }
+  state.currentLetter = pending[0];
+  $('success-msg').textContent = '';
+  loadCurrentWord();
+}
+
+// ── END GAME ────────────────────────────────────────────────
+function endGame() {
+  if (state.gameOver) return;
+  state.gameOver = true;
+  clearInterval(state.timerInterval);
+
+  // Mark remaining pending as time-out
+  ALPHABET.forEach(l => {
+    if (state.wordLog[l].status === 'pending') state.wordLog[l].status = 'timeout';
+  });
+
+  // Final score calc
+  const correctCount = ALPHABET.filter(l => state.wordLog[l].status === 'correct').length;
+  const finalScore = (correctCount * 100) + (state.timeLeft * 5) - (state.hints * 50);
+  state.score = Math.max(0, finalScore);
+
+  renderResultScreen();
+  showScreen('screen-result');
+
+  if (correctCount >= 15 && typeof confetti !== 'undefined') {
+    setTimeout(() => confetti({ particleCount: 150, spread: 100, origin: { y: 0.4 } }), 300);
+  }
+}
+
+// ── RESULT SCREEN ────────────────────────────────────────────
+function renderResultScreen() {
+  $('final-score').textContent = Math.max(0, state.score).toLocaleString();
+
+  const correct = ALPHABET.filter(l => state.wordLog[l].status === 'correct').length;
+  const skipped = ALPHABET.filter(l => state.wordLog[l].status === 'skipped').length;
+  const timeout = ALPHABET.filter(l => state.wordLog[l].status === 'timeout').length;
+
+  $('stat-grid').innerHTML = `
+    <div class="stat-card"><div class="sv" style="color:#1D9E75">${correct}</div><div class="sl">Bilinen</div></div>
+    <div class="stat-card"><div class="sv" style="color:#BA7517">${skipped}</div><div class="sl">Atlanan</div></div>
+    <div class="stat-card"><div class="sv" style="color:#E24B4A">${timeout}</div><div class="sl">Süre Doldu</div></div>
+  `;
+
+  const tbody = $('result-tbody');
+  tbody.innerHTML = '';
+  ALPHABET.forEach(l => {
+    const log = state.wordLog[l];
+    const term = state.terms[l];
+    const statusMap = { correct: ['Bildin', 'status-bildin'], skipped: ['Atladın', 'status-atladin'], timeout: ['Süre Yetmedi', 'status-sure'], pending: ['Süre Yetmedi', 'status-sure'] };
+    const [label, cls] = statusMap[log.status] || ['—', ''];
+    const tr = document.createElement('tr');
+    tr.innerHTML = `
+      <td><strong>${l}</strong></td>
+      <td>${term.word}</td>
+      <td>${log.guessCount}</td>
+      <td><span class="status-badge ${cls}">${label}</span></td>
+    `;
+    tbody.appendChild(tr);
+  });
+}
+
+// ── RESET ────────────────────────────────────────────────────
+function resetGame() {
+  showScreen('screen-select');
+}
+
+// ── EVENT LISTENERS ──────────────────────────────────────────
+$('btn-guess').onclick = submitGuess;
+$('btn-skip').onclick = skipWord;
+$('btn-hint').onclick = useHint;
+$('guess-input').addEventListener('keydown', e => { if (e.key === 'Enter') submitGuess(); });
+
+// ── BOOT ──────────────────────────────────────────────────────
+renderFieldGrid();
+</script>
