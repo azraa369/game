@@ -191,52 +191,123 @@
 
   /* ── PROGRESS / ALPHA BAR ───────────────────────────────────── */
   .progress-section {
-    margin-bottom: 1.25rem;
+    margin-bottom: 1.5rem;
   }
   .progress-label {
-    font-size: 12px;
+    font-size: 11px;
     color: var(--text-muted);
-    margin-bottom: 8px;
+    margin-bottom: 12px;
     display: flex;
     justify-content: space-between;
     font-weight: 500;
     text-transform: uppercase;
-    letter-spacing: 0.05em;
+    letter-spacing: 0.07em;
   }
   .progress-label span:last-child { color: var(--text-secondary); }
 
+  /* Carousel wrapper – clips the overflow and shows a fade on edges */
+  .alpha-bar-wrapper {
+    position: relative;
+    overflow: hidden;
+    padding: 10px 0;
+  }
+  .alpha-bar-wrapper::before,
+  .alpha-bar-wrapper::after {
+    content: '';
+    position: absolute;
+    top: 0; bottom: 0;
+    width: 72px;
+    z-index: 2;
+    pointer-events: none;
+  }
+  .alpha-bar-wrapper::before {
+    left: 0;
+    background: linear-gradient(to right, var(--bg-base) 20%, transparent);
+  }
+  .alpha-bar-wrapper::after {
+    right: 0;
+    background: linear-gradient(to left, var(--bg-base) 20%, transparent);
+  }
+
+  /* The sliding track – JS sets transform to center current letter */
   .alpha-bar {
     display: flex;
-    gap: 3px;
-    flex-wrap: wrap;
+    gap: 10px;
+    justify-content: flex-start;
+    /* transition applied by JS after first render */
+    will-change: transform;
   }
+
   .alpha-cell {
-    width: 24px; height: 24px;
-    border-radius: 5px;
-    font-size: 10px; font-weight: 600;
+    flex-shrink: 0;
+    width: 44px; height: 44px;
+    border-radius: 50%;           /* circle */
+    font-size: 14px; font-weight: 700;
     display: flex; align-items: center; justify-content: center;
     background: var(--bg-elevated);
     color: var(--text-muted);
-    border: 1px solid var(--border-subtle);
-    transition: all 0.2s;
+    border: 2px solid var(--border-subtle);
+    transition: background 0.3s, border-color 0.3s, box-shadow 0.3s,
+                width 0.35s, height 0.35s, font-size 0.35s, opacity 0.3s;
+    opacity: 0.45;
   }
+
+  /* bilinen → yeşil */
   .alpha-cell.done {
     background: var(--green);
     color: #fff;
     border-color: var(--green);
-    box-shadow: 0 0 10px rgba(29,185,126,0.3);
+    box-shadow: 0 0 12px rgba(29,185,126,0.4);
+    opacity: 1;
   }
+  /* pas geçilen → turuncu */
   .alpha-cell.skipped {
     background: var(--orange);
     color: #fff;
     border-color: var(--orange);
+    box-shadow: 0 0 12px rgba(245,158,11,0.35);
+    opacity: 1;
   }
+  /* süre doldu / bilinemedi → kırmızı */
+  .alpha-cell.timeout {
+    background: var(--red);
+    color: #fff;
+    border-color: var(--red);
+    box-shadow: 0 0 12px rgba(239,68,68,0.35);
+    opacity: 1;
+  }
+  /* şu an aktif → büyük mavi daire, tam opak */
   .alpha-cell.current {
+    width: 56px; height: 56px;
+    font-size: 18px;
     background: var(--blue);
     color: #fff;
     border-color: var(--blue);
-    transform: scale(1.25);
-    box-shadow: 0 0 14px var(--blue-glow);
+    box-shadow: 0 0 22px var(--blue-glow);
+    opacity: 1;
+  }
+
+  /* ── BACK BUTTON ─────────────────────────────────────────────── */
+  .btn-back {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    padding: 6px 10px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--text-secondary);
+    background: transparent;
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--r-md);
+    cursor: pointer;
+    transition: color 0.18s, border-color 0.18s, background 0.18s;
+    font-family: var(--font-sans);
+    white-space: nowrap;
+  }
+  .btn-back:hover {
+    color: var(--text-primary);
+    border-color: var(--border-mid);
+    background: var(--bg-elevated);
   }
 
   /* ── WORD AREA ──────────────────────────────────────────────── */
@@ -613,8 +684,12 @@
   <div id="screen-game" class="screen">
     <h2 class="sr-only">Oyun ekranı</h2>
     <div class="game-header">
+      <button class="btn-back" onclick="resetGame()">
+        <svg width="14" height="14" viewBox="0 0 16 16" fill="none"><path d="M10 3L5 8l5 5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        Menü
+      </button>
       <div class="timer-box">
-        <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="7" stroke="currentColor" stroke-width="1.2"/><path d="M8 4v4l2.5 2.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
+        <svg width="15" height="15" viewBox="0 0 16 16" fill="none"><circle cx="8" cy="8" r="7" stroke="currentColor" stroke-width="1.2"/><path d="M8 4v4l2.5 2.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/></svg>
         <span class="timer-num" id="timer-display">6:00</span>
       </div>
       <div class="score-box">Puan: <span class="score-val" id="score-display">0</span></div>
@@ -623,9 +698,11 @@
     <div class="progress-section">
       <div class="progress-label">
         <span>Alfabe İlerlemesi</span>
-        <span id="progress-text">A → Z</span>
+        <span id="progress-text">A harfinde</span>
       </div>
-      <div class="alpha-bar" id="alpha-bar"></div>
+      <div class="alpha-bar-wrapper" id="alpha-bar-wrapper">
+        <div class="alpha-bar" id="alpha-bar"></div>
+      </div>
     </div>
 
     <div class="word-area" id="word-area">
@@ -641,7 +718,6 @@
       <div class="error-msg" id="error-msg"></div>
       <div class="action-row">
         <button class="btn btn-skip" id="btn-skip">Pas Geç</button>
-        <button class="btn btn-hint" id="btn-hint">Harf Al (-50)</button>
       </div>
     </div>
     <div class="red-flash" id="red-flash"></div>
@@ -677,128 +753,541 @@ const FIELDS = {
   yazilim: {
     name: "Yazılım", icon: "💻", desc: "Kodlama terimleri",
     terms: {
-      A: { word: "API", hint: "Sistemlerin birbirleriyle konuşmasını sağlayan arayüz." },
-      B: { word: "BACKEND", hint: "Uygulamanın görünmez sunucu tarafı." },
-      C: { word: "CACHE", hint: "Hızlı erişim için geçici veri saklama." },
-      D: { word: "DEBUG", hint: "Koddaki hataları bulma ve düzeltme süreci." },
-      E: { word: "ENDPOINT", hint: "API'nin istekleri kabul ettiği URL noktası." },
-      F: { word: "FRONTEND", hint: "Kullanıcının doğrudan gördüğü arayüz katmanı." },
-      G: { word: "GIT", hint: "Kod sürüm takip sistemi." },
-      H: { word: "HOOK", hint: "React'ta durum ve yaşam döngüsü yöneten fonksiyon." },
-      I: { word: "INDEX", hint: "Veritabanı sorgularını hızlandıran yapı." },
-      J: { word: "JSON", hint: "Veri alışverişi için hafif metin formatı." },
-      K: { word: "KERNEL", hint: "İşletim sisteminin çekirdek katmanı." },
-      L: { word: "LOOP", hint: "Bir kod bloğunu tekrar tekrar çalıştıran yapı." },
-      M: { word: "MUTEX", hint: "Eş zamanlı erişimi kontrol eden kilit mekanizması." },
-      N: { word: "NULL", hint: "Değer yokluğunu temsil eden özel veri tipi." },
-      O: { word: "OOP", hint: "Nesne tabanlı programlama paradigması." },
-      P: { word: "PROMISE", hint: "Asenkron işlemlerin sonucunu temsil eden nesne." },
-      Q: { word: "QUEUE", hint: "İlk giren ilk çıkar veri yapısı." },
-      R: { word: "RUNTIME", hint: "Programın çalıştığı ortam ve zaman." },
-      S: { word: "STACK", hint: "Son giren ilk çıkar veri yapısı." },
-      T: { word: "TOKEN", hint: "Kimlik doğrulamada kullanılan şifreli veri parçası." },
-      U: { word: "UI", hint: "Kullanıcı arayüzü tasarımı." },
-      V: { word: "VERSION", hint: "Yazılımın gelişim aşamasını belirten numara." },
-      W: { word: "WEBHOOK", hint: "Olay tabanlı HTTP geri çağrı mekanizması." },
-      X: { word: "XML", hint: "Veri depolama ve taşıma için işaretleme dili." },
-      Y: { word: "YARN", hint: "JavaScript paket yönetim aracı." },
-      Z: { word: "ZERO", hint: "Programlamada başlangıç indis değeri." }
+      A: [
+        { word: "API", hint: "Sistemlerin birbirleriyle iletişimini sağlayan arayüz." },
+        { word: "ARRAY", hint: "Aynı türde elemanları sıralı tutan veri yapısı." },
+        { word: "AGILE", hint: "Esnek ve yinelemeli yazılım geliştirme metodolojisi." },
+        { word: "ABSTRACTION", hint: "Karmaşıklığı gizleyerek sade bir arayüz sunma." }
+      ],
+      B: [
+        { word: "BACKEND", hint: "Uygulamanın görünmez sunucu tarafı." },
+        { word: "BUG", hint: "Programdaki istenmeyen hatalı davranış." },
+        { word: "BRANCH", hint: "Versiyon kontrolünde bağımsız geliştirme dalı." },
+        { word: "BUFFER", hint: "Veri transferinde geçici saklama alanı." }
+      ],
+      C: [
+        { word: "CACHE", hint: "Hızlı erişim için geçici veri depolama katmanı." },
+        { word: "CLASS", hint: "Nesneye dayalı programlamada nesne şablonu." },
+        { word: "CLOSURE", hint: "Kendi kapsamını taşıyan iç fonksiyon yapısı." },
+        { word: "COMPILE", hint: "Kaynak kodu makine diline çevirme işlemi." }
+      ],
+      D: [
+        { word: "DEBUG", hint: "Koddaki hataları bulma ve düzeltme süreci." },
+        { word: "DATABASE", hint: "Yapılandırılmış veri depolama sistemi." },
+        { word: "DOCKER", hint: "Uygulamaları konteyner olarak paketleme platformu." },
+        { word: "DEPLOYMENT", hint: "Uygulamayı canlı ortama taşıma süreci." }
+      ],
+      E: [
+        { word: "ENDPOINT", hint: "API'nin istekleri kabul ettiği URL noktası." },
+        { word: "EXCEPTION", hint: "Program akışını kesen hata nesnesi." },
+        { word: "ENCRYPTION", hint: "Veriyi yetkisiz erişime karşı şifreleme." },
+        { word: "EVENT", hint: "Sistemde gerçekleşen ve dinlenebilen eylem." }
+      ],
+      F: [
+        { word: "FRONTEND", hint: "Kullanıcının doğrudan gördüğü arayüz katmanı." },
+        { word: "FRAMEWORK", hint: "Geliştirmeyi hızlandıran hazır kod iskeleti." },
+        { word: "FETCH", hint: "Ağdan asenkron veri çekme işlemi." },
+        { word: "FUNCTION", hint: "Belirli bir görevi yerine getiren kod bloğu." }
+      ],
+      G: [
+        { word: "GIT", hint: "Dağıtık versiyon kontrol sistemi." },
+        { word: "GATEWAY", hint: "Ağ geçidi; istekleri yönlendiren bileşen." },
+        { word: "GARBAGE", hint: "Bellekteki kullanılmaz nesneleri temizleme süreci." },
+        { word: "GRAPHQL", hint: "API sorguları için esnek veri dili." }
+      ],
+      H: [
+        { word: "HOOK", hint: "React'ta durum ve yaşam döngüsü yöneten fonksiyon." },
+        { word: "HASH", hint: "Veriyi sabit uzunlukta özet değerine dönüştürme." },
+        { word: "HEAP", hint: "Dinamik bellek tahsisinin gerçekleştiği alan." },
+        { word: "HTTP", hint: "Web üzerinde veri iletişiminin temel protokolü." }
+      ],
+      I: [
+        { word: "INDEX", hint: "Veritabanı sorgularını hızlandıran yapı." },
+        { word: "INTERFACE", hint: "Sınıflar arası sözleşme tanımlayan tip yapısı." },
+        { word: "INSTANCE", hint: "Bir sınıftan üretilmiş somut nesne." },
+        { word: "ITERATOR", hint: "Koleksiyonu sırayla gezmek için kullanılan yapı." }
+      ],
+      J: [
+        { word: "JSON", hint: "Hafif ve okunabilir veri değişim formatı." },
+        { word: "JWT", hint: "Kimlik doğrulama için token tabanlı standart." },
+        { word: "JEST", hint: "JavaScript için popüler test çerçevesi." },
+        { word: "JINJA", hint: "Python için şablon motoru." }
+      ],
+      K: [
+        { word: "KERNEL", hint: "İşletim sisteminin çekirdek katmanı." },
+        { word: "KUBERNETES", hint: "Konteyner orkestrasyonu ve yönetim platformu." },
+        { word: "KEY", hint: "Sözlük yapısında değeri tanımlayan anahtar." },
+        { word: "KOTLIN", hint: "JVM üzerinde çalışan modern programlama dili." }
+      ],
+      L: [
+        { word: "LOOP", hint: "Kod bloğunu tekrar eden yürütme yapısı." },
+        { word: "LIBRARY", hint: "Yeniden kullanılabilir hazır kod koleksiyonu." },
+        { word: "LATENCY", hint: "Sistemin isteğe yanıt vermesindeki gecikme." },
+        { word: "LINTER", hint: "Kod kalitesini ve stilini kontrol eden araç." }
+      ],
+      M: [
+        { word: "MUTEX", hint: "Eş zamanlı erişimi kontrol eden kilit mekanizması." },
+        { word: "MERGE", hint: "İki dalı veya veri kümesini birleştirme." },
+        { word: "MODULE", hint: "Bağımsız çalışan kod ve işlevsellik birimi." },
+        { word: "MOCK", hint: "Test sürecinde kullanılan sahte nesne." }
+      ],
+      N: [
+        { word: "NULL", hint: "Değer yokluğunu temsil eden özel veri tipi." },
+        { word: "NAMESPACE", hint: "Tanımlayıcıları gruplayan kapsam yapısı." },
+        { word: "NETWORK", hint: "Birbirine bağlı cihazlar ve protokoller bütünü." },
+        { word: "NGINX", hint: "Yüksek performanslı web sunucusu ve proxy." }
+      ],
+      O: [
+        { word: "OOP", hint: "Nesne tabanlı programlama paradigması." },
+        { word: "OAUTH", hint: "Yetkilendirme için açık standart protokol." },
+        { word: "OBJECT", hint: "Nesne; sınıfın somutlaşmış hali." },
+        { word: "OPERATOR", hint: "İşlem gerçekleştiren sembol veya anahtar kelime." }
+      ],
+      P: [
+        { word: "PROMISE", hint: "Asenkron işlem sonucunu temsil eden nesne." },
+        { word: "PROXY", hint: "İstekleri aracılayan ara katman." },
+        { word: "PORT", hint: "Ağda servisin dinlediği numara." },
+        { word: "PIPELINE", hint: "Ardışık işleme adımlarından oluşan yapı." }
+      ],
+      Q: [
+        { word: "QUEUE", hint: "İlk giren ilk çıkar kuyruk veri yapısı." },
+        { word: "QUERY", hint: "Veritabanına gönderilen sorgulama komutu." },
+        { word: "QUICKSORT", hint: "Böl ve yönet temelli hızlı sıralama algoritması." }
+      ],
+      R: [
+        { word: "RUNTIME", hint: "Programın çalıştığı ortam ve süreç." },
+        { word: "REFACTOR", hint: "Davranışı koruyarak kodu yeniden düzenleme." },
+        { word: "RECURSION", hint: "Fonksiyonun kendini çağırma tekniği." },
+        { word: "REDIS", hint: "Bellek içi hızlı anahtar-değer veritabanı." }
+      ],
+      S: [
+        { word: "STACK", hint: "Son giren ilk çıkar yığın veri yapısı." },
+        { word: "SERVER", hint: "İstemcilere hizmet veren bilgisayar veya süreç." },
+        { word: "SOCKET", hint: "Ağ iletişimi için çift yönlü kanal." },
+        { word: "SCOPE", hint: "Değişkenlerin erişilebilir olduğu kod bölgesi." }
+      ],
+      T: [
+        { word: "TOKEN", hint: "Kimlik doğrulamada kullanılan şifreli veri." },
+        { word: "THREAD", hint: "Aynı süreç içinde paralel çalışan yürütme birimi." },
+        { word: "TYPESCRIPT", hint: "JavaScript'e statik tip ekleyen süperset dil." },
+        { word: "TEST", hint: "Kodun beklenen şekilde davrandığını doğrulama." }
+      ],
+      U: [
+        { word: "UI", hint: "Kullanıcı arayüzü tasarımı." },
+        { word: "URL", hint: "Web kaynaklarını tanımlayan adres biçimi." },
+        { word: "UNIX", hint: "Çok kullanıcılı açık kaynak işletim sistemi standardı." },
+        { word: "UPDATE", hint: "Mevcut veriyi yeni değerle güncelleme işlemi." }
+      ],
+      V: [
+        { word: "VERSION", hint: "Yazılımın gelişim aşamasını gösteren numara." },
+        { word: "VARIABLE", hint: "Veri depolamak için kullanılan isimlendirilmiş bellek." },
+        { word: "VIRTUAL", hint: "Donanımı veya kaynağı soyutlayan katman." },
+        { word: "VITE", hint: "Hızlı modern JavaScript derleme ve geliştirme aracı." }
+      ],
+      W: [
+        { word: "WEBHOOK", hint: "Olay tabanlı HTTP geri çağrı mekanizması." },
+        { word: "WEBPACK", hint: "JavaScript modüllerini paketleyen araç." },
+        { word: "WRAPPER", hint: "Başka bileşeni sararak işlevsellik ekleyen katman." },
+        { word: "WEBSOCKET", hint: "Tarayıcı ile sunucu arasında sürekli açık kanal." }
+      ],
+      X: [
+        { word: "XML", hint: "İşaretleme tabanlı veri depolama ve taşıma formatı." },
+        { word: "XPATH", hint: "XML belgelerinde yol tabanlı sorgulama dili." },
+        { word: "XSLT", hint: "XML belgelerini dönüştüren stil dili." }
+      ],
+      Y: [
+        { word: "YARN", hint: "Hızlı ve güvenli JavaScript paket yöneticisi." },
+        { word: "YAML", hint: "İnsan tarafından okunabilir yapılandırma formatı." }
+      ],
+      Z: [
+        { word: "ZERO", hint: "Programlamada başlangıç indis değeri." },
+        { word: "ZIP", hint: "Veri sıkıştırma ve arşivleme formatı." }
+      ]
     }
   },
   mimarlik: {
     name: "Mimarlık", icon: "🏛️", desc: "Yapı terimleri",
     terms: {
-      A: { word: "AKSONO", hint: "Yapıların üç boyutlu çizim tekniği." },
-      B: { word: "BATIS", hint: "Güneşin battığı yön, binaların konumlandırılmasında önemli." },
-      C: { word: "CEPHE", hint: "Binanın dış görünüşünü oluşturan yüzey." },
-      D: { word: "DETAY", hint: "Yapı elemanlarının büyütülmüş çizimi." },
-      E: { word: "ESTETIK", hint: "Güzellik ve biçem üzerine felsefi yaklaşım." },
-      F: { word: "FACADE", hint: "Binanın ana giriş cephesi." },
-      G: { word: "GALERI", hint: "Yapı içinde uzun koridor ya da sanat mekanı." },
-      H: { word: "HATIL", hint: "Duvar içine yerleştirilen yatay çelik ya da beton eleman." },
-      I: { word: "ISIDUR", hint: "Yapıda ısı yalıtımı sağlayan katman." },
-      J: { word: "JIPON", hint: "Betonarme döşemelerde kalıp boşluğu." },
-      K: { word: "KUBUR", hint: "Bina içindeki tesisat borusu." },
-      L: { word: "LENTO", hint: "Kapı ve pencere üstündeki yatay taşıyıcı kiriş." },
-      M: { word: "MODUL", hint: "Tasarımda ölçü birimi ve tekrar eden eleman." },
-      N: { word: "NIKET", hint: "Duvar içine oyulmuş dekoratif girintili alan." },
-      O: { word: "ORTAJ", hint: "Bina ön yüzündeki çıkma." },
-      P: { word: "PARSEL", hint: "Kadastro haritasında arazi bölünme birimi." },
-      Q: { word: "QUADRA", hint: "Kare planlı yapı düzenlemesi." },
-      R: { word: "RAMP", hint: "Engelsiz erişim için eğimli geçiş elemanı." },
-      S: { word: "SAÇAK", hint: "Çatının duvar dışına taşan yatay kısmı." },
-      T: { word: "TEMEL", hint: "Yapının zemine oturduğu taşıyıcı alt yapı." },
-      U: { word: "ULAMA", hint: "Yapı elemanlarının birbirine eklenme detayı." },
-      V: { word: "VOLTA", hint: "Kemerli ya da kubbeli tavan örtüsü." },
-      W: { word: "WATT", hint: "Aydınlatma ve enerji planlamada temel birim." },
-      X: { word: "XENOS", hint: "Misafir odası, konut planlamasında antik kavram." },
-      Y: { word: "YAPI", hint: "İnşaat faaliyeti ile ortaya çıkan her türlü eser." },
-      Z: { word: "ZEMIN", hint: "Binanın üzerine kurulduğu ilk kat veya toprak katı." }
+      A: [
+        { word: "AKSONO", hint: "Yapıların üç boyutlu çizim tekniği." },
+        { word: "ATRIUM", hint: "Roma mimarisinden gelen çatılı iç avlu." },
+        { word: "AVLU", hint: "Binanın ortasındaki açık iç mekan." }
+      ],
+      B: [
+        { word: "BALKON", hint: "Binadan dışarı doğru uzanan açık platform." },
+        { word: "BETON", hint: "İnşaatta kullanılan çimento bazlı yapı malzemesi." },
+        { word: "BATIS", hint: "Güneşin battığı yön; bina konumlandırmasında önemli." }
+      ],
+      C: [
+        { word: "CEPHE", hint: "Binanın dış görünüşünü oluşturan yüzey." },
+        { word: "CATI", hint: "Binanın en üst kapatma elemanı." },
+        { word: "CUPOLA", hint: "Kubbenin tepesinde bulunan küçük kubbe ya da fener." }
+      ],
+      D: [
+        { word: "DETAY", hint: "Yapı elemanlarının büyütülmüş teknik çizimi." },
+        { word: "DEPO", hint: "Eşya ve malzeme depolamaya ayrılan yapı birimi." },
+        { word: "DRENAJ", hint: "Yapıdan suyun uzaklaştırılması sistemi." }
+      ],
+      E: [
+        { word: "ESTETIK", hint: "Güzellik ve biçem üzerine felsefi yaklaşım." },
+        { word: "EPOKSI", hint: "Yüzey kaplama ve yapıştırmada kullanılan reçine." },
+        { word: "EAVES", hint: "Çatının duvar dışına taşan yatay kısmı." }
+      ],
+      F: [
+        { word: "FACADE", hint: "Binanın ana giriş cephesi." },
+        { word: "FRIZ", hint: "Klasik mimaride sütun başlığı ile saçak arası yatay şerit." },
+        { word: "FENER", hint: "Kubbenin tepesine konulan ışık ve hava açıklığı." }
+      ],
+      G: [
+        { word: "GALERI", hint: "Yapı içinde uzun koridor ya da sanat mekanı." },
+        { word: "GERME", hint: "Yapı elemanlarını geren çekme kuvveti sistemi." },
+        { word: "GRID", hint: "Tasarımda düzeni sağlayan ızgara sistemi." }
+      ],
+      H: [
+        { word: "HATIL", hint: "Duvar içine yerleştirilen yatay taşıyıcı kiriş." },
+        { word: "HAMAM", hint: "Osmanlı mimarisinin simgesi olan halka açık banyo yapısı." },
+        { word: "HAVALANDIRMA", hint: "Yapıda hava sirkülasyonu sağlayan sistem." }
+      ],
+      I: [
+        { word: "IZOLASYON", hint: "Yapıda ısı, ses veya sızdırmazlık yalıtımı." },
+        { word: "ISIDUR", hint: "Yapıda ısı yalıtımı sağlayan katman." }
+      ],
+      J: [
+        { word: "JIPON", hint: "Betonarme döşemelerde kullanılan kalıp boşluğu." },
+        { word: "JOINT", hint: "Yapı elemanları arasındaki bağlantı noktası." }
+      ],
+      K: [
+        { word: "KEMER", hint: "Açıklıkları kapatmak için kullanılan eğrisel taşıyıcı." },
+        { word: "KULE", hint: "Yüksek ve dar dikey yapı elemanı." },
+        { word: "KONSOL", hint: "Duvara tek noktadan bağlı yatay çıkma elemanı." },
+        { word: "KUBUR", hint: "Bina içindeki tesisat borusu." }
+      ],
+      L: [
+        { word: "LENTO", hint: "Kapı ve pencere üstündeki yatay taşıyıcı kiriş." },
+        { word: "LOBI", hint: "Binanın girişindeki geniş bekleme holü." },
+        { word: "LOJMAN", hint: "Kurumların personeline sağladığı konut." }
+      ],
+      M: [
+        { word: "MODUL", hint: "Tasarımda ölçü birimi ve tekrar eden eleman." },
+        { word: "MOZAIK", hint: "Küçük renkli parçalardan oluşan yüzey kaplama." },
+        { word: "MANSARD", hint: "Kat elde etmek için yapılan kırık çatı biçimi." }
+      ],
+      N: [
+        { word: "NIS", hint: "Duvar içine oyulmuş dekoratif girintili alan." },
+        { word: "NARTEKS", hint: "Kilisenin giriş önündeki kapalı son cemaat yeri." },
+        { word: "NEOKLASIK", hint: "Antik Yunan ve Roma mimarisini canlandıran akım." }
+      ],
+      O: [
+        { word: "ORTAJ", hint: "Bina ön yüzündeki çıkma." },
+        { word: "OCAK", hint: "Isınmak veya pişirmek için binadaki ateş yeri." },
+        { word: "ORNAMENT", hint: "Yapıda kullanılan süsleme ve bezeme unsurları." }
+      ],
+      P: [
+        { word: "PARSEL", hint: "Kadastro haritasında arazi bölünme birimi." },
+        { word: "PERGOLE", hint: "Tırmanıcı bitkiler için kafes yapısı." },
+        { word: "PORTAL", hint: "Binanın ana giriş kapısı çerçevesi." },
+        { word: "PILASTER", hint: "Duvara yarı gömülü yassı sütun." }
+      ],
+      Q: [
+        { word: "QUADRA", hint: "Kare planlı yapı düzenlemesi." }
+      ],
+      R: [
+        { word: "RAMP", hint: "Engelsiz erişim için eğimli geçiş elemanı." },
+        { word: "ROTUNDA", hint: "Dairesel planlı ve kubbeli yapı." },
+        { word: "RUSTIK", hint: "Kaba yüzey dokusunu taklit eden taş kaplama tekniği." }
+      ],
+      S: [
+        { word: "SACAK", hint: "Çatının duvar dışına taşan yatay kısmı." },
+        { word: "STOA", hint: "Antik Yunan'da sütunlu kapalı galeri." },
+        { word: "SOFFITT", hint: "Kiriş, merdiven veya çıkmanın alt yüzeyi." }
+      ],
+      T: [
+        { word: "TEMEL", hint: "Yapının zemine oturduğu taşıyıcı alt yapı." },
+        { word: "TERAS", hint: "Üstü açık, zeminle aynı veya yüksek platform." },
+        { word: "TONOZ", hint: "Taş veya betondan yapılmış silindirik tavan örtüsü." },
+        { word: "TRAVERTIN", hint: "Yapılarda yaygın kullanılan kireçtaşı türü." }
+      ],
+      U: [
+        { word: "ULAMA", hint: "Yapı elemanlarının birbirine eklenme detayı." },
+        { word: "UCLUK", hint: "Kiriş veya sütunun uç bağlantı elemanı." }
+      ],
+      V: [
+        { word: "VOLTA", hint: "Kemerli ya da kubbeli tavan örtüsü." },
+        { word: "VERANDA", hint: "Eve bağlı çatılı açık oturma alanı." },
+        { word: "VESTIBUL", hint: "Binaya girişte bulunan küçük giriş holü." }
+      ],
+      W: [
+        { word: "WATT", hint: "Aydınlatma ve enerji planlamada temel birim." }
+      ],
+      X: [
+        { word: "XENOS", hint: "Misafir odası; antik konut planlamasında kavram." }
+      ],
+      Y: [
+        { word: "YAPI", hint: "İnşaat faaliyeti ile ortaya çıkan her türlü eser." },
+        { word: "YALITIM", hint: "Isı, ses veya nemin geçişini engelleyen katman." },
+        { word: "YONU", hint: "Taşı düzeltmek ve şekillendirmek için kullanılan alet." }
+      ],
+      Z: [
+        { word: "ZEMIN", hint: "Binanın üzerine kurulduğu ilk kat veya toprak katı." },
+        { word: "ZIGURAT", hint: "Mezopotamya'ya özgü basamaklı tapınak kulesi." }
+      ]
     }
   },
   tip: {
     name: "Tıp", icon: "🩺", desc: "Tıbbi terimler",
     terms: {
-      A: { word: "ANTIJEN", hint: "Bağışıklık sisteminin yanıt verdiği yabancı madde." },
-      B: { word: "BIOPSI", hint: "Doku örneği alınarak yapılan tanı yöntemi." },
-      C: { word: "CERRAHI", hint: "Kesici araçlarla yapılan tedavi yöntemi." },
-      D: { word: "DIYALIZ", hint: "Böbrek yetersizliğinde kan temizleme yöntemi." },
-      E: { word: "EMBOLI", hint: "Damarı tıkayan pıhtı ya da hava baloncuğu." },
-      F: { word: "FEBRIL", hint: "Ateşle seyreden tıbbi durum." },
-      G: { word: "GASTER", hint: "Mide; sindirim sisteminin kese şeklindeki organı." },
-      H: { word: "HEMOGLOBIN", hint: "Kırmızı kan hücrelerinde oksijen taşıyan protein." },
-      I: { word: "INSIZYON", hint: "Cerrahi girişimde yapılan kesi." },
-      J: { word: "JANDİS", hint: "Cilt ve gözlerin sarardığı karaciğer belirtisi." },
-      K: { word: "KORTEKS", hint: "Beyin ya da böbreğin dış katmanı." },
-      L: { word: "LESYON", hint: "Dokuda hasar gören anormal bölge." },
-      M: { word: "METASTAZ", hint: "Kanserin orijin dokusundan başka yerlere yayılması." },
-      N: { word: "NEKROZ", hint: "Doku ve hücre ölümü." },
-      O: { word: "OSTEOPOROZ", hint: "Kemik yoğunluğunun azalması hastalığı." },
-      P: { word: "PROGNOZ", hint: "Hastalığın seyrine ilişkin tıbbi tahmin." },
-      Q: { word: "QUINSY", hint: "Bademcik çevresi apsesi." },
-      R: { word: "REFLEKS", hint: "İstemsiz ve otomatik sinir tepkisi." },
-      S: { word: "SERUM", hint: "Kan hücrelerinden ayrılmış sıvı kısım veya damar yolu sıvısı." },
-      T: { word: "TROMBOZ", hint: "Damar içinde pıhtı oluşması." },
-      U: { word: "ULTASON", hint: "Ses dalgalarıyla iç organları görüntüleme yöntemi." },
-      V: { word: "VARICE", hint: "Toplardamarlarda genişleme ve çarpılma." },
-      W: { word: "WARFARIN", hint: "Pıhtı oluşumunu önleyen antikoagülan ilaç." },
-      X: { word: "XENOGREFT", hint: "Farklı türden alınan doku ya da organ nakli." },
-      Y: { word: "YARIK DAMAK", hint: "Konjenital ağız damağı gelişim bozukluğu." },
-      Z: { word: "ZOONOZ", hint: "Hayvanlardan insanlara geçen bulaşıcı hastalık." }
+      A: [
+        { word: "ANTIJEN", hint: "Bağışıklık sisteminin yanıt verdiği yabancı madde." },
+        { word: "ANTIBIYOTIK", hint: "Bakteri enfeksiyonlarını tedavi eden ilaç grubu." },
+        { word: "ANESTEZI", hint: "Ameliyat sırasında ağrıyı duyumsatmayan yöntem." }
+      ],
+      B: [
+        { word: "BIYOPSI", hint: "Doku örneği alınarak yapılan tanı yöntemi." },
+        { word: "BRONKOSKOPI", hint: "Hava yollarını inceleyen görüntüleme yöntemi." },
+        { word: "BILIRUBIN", hint: "Karaciğerin işlediği hemoglobin yıkım ürünü." }
+      ],
+      C: [
+        { word: "CERRAHI", hint: "Kesici araçlarla yapılan tedavi yöntemi." },
+        { word: "CROHN", hint: "Bağırsak iltihabı ile seyreden kronik hastalık." },
+        { word: "CILT", hint: "Vücudun en büyük organı; dış koruyucu tabaka." }
+      ],
+      D: [
+        { word: "DIYALIZ", hint: "Böbrek yetersizliğinde kan temizleme yöntemi." },
+        { word: "DIABETES", hint: "İnsülin yetersizliğiyle ortaya çıkan şeker hastalığı." },
+        { word: "DEHIDRASYON", hint: "Vücuttan aşırı sıvı kaybı durumu." }
+      ],
+      E: [
+        { word: "EMBOLI", hint: "Damarı tıkayan pıhtı ya da hava baloncuğu." },
+        { word: "ENSEFALIT", hint: "Beyin dokusunun iltihaplanması." },
+        { word: "ENDOSKOPI", hint: "Vücut boşluklarını kamerayla inceleme yöntemi." }
+      ],
+      F: [
+        { word: "FEBRIL", hint: "Ateşle seyreden tıbbi durum." },
+        { word: "FIBROMIYALJI", hint: "Yaygın kas ağrısı ve yorgunlukla karakterize sendrom." },
+        { word: "FRAKTUR", hint: "Kemiğin kırılması ya da çatlak oluşması." }
+      ],
+      G: [
+        { word: "GASTER", hint: "Mide; sindirim sisteminin kese biçimli organı." },
+        { word: "GLUKOZ", hint: "Vücudun temel enerji kaynağı olan basit şeker." },
+        { word: "GANGREN", hint: "Doku ölümüne yol açan ciddi enfeksiyon durumu." }
+      ],
+      H: [
+        { word: "HEMOGLOBIN", hint: "Kırmızı kan hücrelerinde oksijen taşıyan protein." },
+        { word: "HEPATIT", hint: "Karaciğerin viral veya toksik iltihabı." },
+        { word: "HIPERTANSIYON", hint: "Kan basıncının sürekli yüksek seyretmesi." }
+      ],
+      I: [
+        { word: "INSIZYON", hint: "Cerrahi girişimde yapılan kesi." },
+        { word: "INFEKSIYON", hint: "Mikroorganizmaların dokuya yerleşmesiyle oluşan hastalık." },
+        { word: "INSULIN", hint: "Kan şekerini düzenleyen pankreas hormonu." }
+      ],
+      J: [
+        { word: "JANDIS", hint: "Cilt ve gözlerin sarardığı karaciğer belirtisi." },
+        { word: "JINEKOLOJI", hint: "Kadın üreme sistemi hastalıklarını inceleyen tıp dalı." }
+      ],
+      K: [
+        { word: "KORTEKS", hint: "Beyin ya da böbreğin dış katmanı." },
+        { word: "KOLESTEROL", hint: "Hücre zarlarında bulunan yağ benzeri madde." },
+        { word: "KEMOTERAPI", hint: "Kanser hücrelerini ilaçla yok etme tedavisi." }
+      ],
+      L: [
+        { word: "LESYON", hint: "Dokuda hasar gören anormal bölge." },
+        { word: "LENF", hint: "Bağışıklık sisteminde dolaşan renksiz sıvı." },
+        { word: "LAPAROSKOPI", hint: "Küçük kesilerle yapılan minimal invaziv cerrahi." }
+      ],
+      M: [
+        { word: "METASTAZ", hint: "Kanserin orijin dokusundan başka yerlere yayılması." },
+        { word: "MENENJIT", hint: "Beyin ve omurilik zarlarının iltihabı." },
+        { word: "MIYOKARD", hint: "Kalbin kasılmayı sağlayan kas tabakası." }
+      ],
+      N: [
+        { word: "NEKROZ", hint: "Doku ve hücre ölümü." },
+        { word: "NOROLOJI", hint: "Sinir sistemi hastalıklarını inceleyen tıp dalı." },
+        { word: "NEFRIT", hint: "Böbrek dokusunun iltihaplanması." }
+      ],
+      O: [
+        { word: "OSTEOPOROZ", hint: "Kemik yoğunluğunun azalması hastalığı." },
+        { word: "ONKOLOJI", hint: "Kanser hastalıklarını inceleyen tıp dalı." },
+        { word: "ORTOPEDI", hint: "Kas ve iskelet sistemi hastalıklarını tedavi eden dal." }
+      ],
+      P: [
+        { word: "PROGNOZ", hint: "Hastalığın seyrine ilişkin tıbbi tahmin." },
+        { word: "PATOLOJI", hint: "Hastalıkların nedenlerini ve yapısını inceleyen bilim." },
+        { word: "PROTEZ", hint: "Kayıp uzvu veya organı işlevsel olarak ikame eden aygıt." }
+      ],
+      Q: [
+        { word: "QUINSY", hint: "Bademcik çevresi apsesi." }
+      ],
+      R: [
+        { word: "REFLEKS", hint: "İstemsiz ve otomatik sinir tepkisi." },
+        { word: "RADYOTERAPI", hint: "Kanserde radyasyon ile tümör yok etme yöntemi." },
+        { word: "ROMATIZMA", hint: "Eklem ve bağ dokularını etkileyen iltihaplı hastalık." }
+      ],
+      S: [
+        { word: "SERUM", hint: "Kan hücrelerinden ayrılmış sıvı kısım veya damar yolu sıvısı." },
+        { word: "SEPSIS", hint: "Enfeksiyona karşı kontrolsüz sistemik bağışıklık yanıtı." },
+        { word: "STENT", hint: "Tıkalı damarı açık tutmak için yerleştirilen tüp." }
+      ],
+      T: [
+        { word: "TROMBOZ", hint: "Damar içinde pıhtı oluşması." },
+        { word: "TOMOGRAFI", hint: "Vücudun kesitsel görüntüsünü elde eden yöntem." },
+        { word: "TRANSPLANT", hint: "Bir organu başka bir vücuda nakletme." }
+      ],
+      U: [
+        { word: "ULTASON", hint: "Ses dalgalarıyla iç organları görüntüleme yöntemi." },
+        { word: "UREA", hint: "Böbreklerin protein metabolizması artığı olarak attığı madde." }
+      ],
+      V: [
+        { word: "VARICE", hint: "Toplardamarlarda genişleme ve çarpılma." },
+        { word: "VENTILATOR", hint: "Solunum yetmezliğinde hastayı havalandıran cihaz." },
+        { word: "VARIS", hint: "Yüzeysel toplardamarların patolojik genişlemesi." }
+      ],
+      W: [
+        { word: "WARFARIN", hint: "Pıhtı oluşumunu önleyen antikoagülan ilaç." }
+      ],
+      X: [
+        { word: "XENOGREFT", hint: "Farklı türden alınan doku ya da organ nakli." },
+        { word: "XRAY", hint: "İyonize radyasyon kullanılarak yapılan görüntüleme." }
+      ],
+      Y: [
+        { word: "YANMA", hint: "Deri dokusunun ısı ya da kimyasala maruziyetle hasar görmesi." },
+        { word: "YARA", hint: "Fiziksel travma sonucu oluşan doku bütünlüğü kaybı." }
+      ],
+      Z: [
+        { word: "ZOONOZ", hint: "Hayvanlardan insanlara geçen bulaşıcı hastalık." },
+        { word: "ZIGOT", hint: "Yumurta ve spermin birleşmesiyle oluşan ilk hücre." }
+      ]
     }
   },
   hukuk: {
     name: "Hukuk", icon: "⚖️", desc: "Hukuki terimler",
     terms: {
-      A: { word: "AVUKAT", hint: "Hukuki danışmanlık ve savunuculuk yapan meslek." },
-      B: { word: "BERAAT", hint: "Sanığın suçsuz bulunarak serbest bırakılması." },
-      C: { word: "CEZA", hint: "Suç karşılığında uygulanan yaptırım." },
-      D: { word: "DAVA", hint: "Mahkemede hak arama süreci." },
-      E: { word: "ESAS", hint: "Davanın asıl konusu ve numarası." },
-      F: { word: "FERMAN", hint: "Tarihi hükümdar buyruğu." },
-      G: { word: "GOZALTI", hint: "Sorgulamak için kısa süreli özgürlüğü kısıtlama." },
-      H: { word: "HAKKIM", hint: "Hukuki açıdan korunan menfaat ve yetki." },
-      I: { word: "IHALE", hint: "Kamu alımlarında rekabetçi teklif süreci." },
-      J: { word: "JURI", hint: "Vatandaşlardan oluşan yargılama kurulu." },
-      K: { word: "KARAR", hint: "Mahkemenin yargılama sonucundaki hükmü." },
-      L: { word: "LEHE", hint: "Sanık ya da ilgili lehine olan durum." },
-      M: { word: "MAHKEME", hint: "Yargı yetkisini kullanan resmi kurum." },
-      N: { word: "NIZAMNAME", hint: "Hiyerarşide kanunun altında yer alan kural." },
-      O: { word: "ONAMA", hint: "Üst mahkemenin alt mahkeme kararını uygun bulması." },
-      P: { word: "PATENT", hint: "Buluşa verilen yasal koruma belgesi." },
-      Q: { word: "QUOTA", hint: "Hukuki kotalar ve sınırlamalar sistemi." },
-      R: { word: "RESMI", hint: "Devlet ya da yetkili merci tarafından onaylanan." },
-      S: { word: "SAVCI", hint: "Kamu adına suçlamaları yürüten hukuk görevlisi." },
-      T: { word: "TAZMINAT", hint: "Zarar karşılığında ödenen parasal telafi." },
-      U: { word: "UZLASMA", hint: "Tarafların anlaşarak davayı sonlandırması." },
-      V: { word: "VEKALETNAME", hint: "Birine adınıza hareket etme yetkisi veren belge." },
-      W: { word: "WARRANTY", hint: "Ürün güvencesi ve yasal garanti taahhüdü." },
-      X: { word: "XEROGRAFI", hint: "Belge kopyalamada kullanılan teknik." },
-      Y: { word: "YARGITAY", hint: "Türkiye'nin en yüksek yargı mercii." },
-      Z: { word: "ZAPT", hint: "Mülkiyet ya da delile mahkemece el koyma." }
+      A: [
+        { word: "AVUKAT", hint: "Hukuki danışmanlık ve savunuculuk yapan meslek." },
+        { word: "ANAYASA", hint: "Devletin temel yapısını düzenleyen en üstün hukuk belgesi." },
+        { word: "ADALET", hint: "Hakların dengeli ve tarafsız biçimde korunması ilkesi." }
+      ],
+      B: [
+        { word: "BERAAT", hint: "Sanığın suçsuz bulunarak serbest bırakılması." },
+        { word: "BEYAN", hint: "Kişinin hukuki bir konudaki resmi açıklaması." },
+        { word: "BILIRKISI", hint: "Mahkemeye teknik konularda görüş veren uzman." }
+      ],
+      C: [
+        { word: "CEZA", hint: "Suç karşılığında uygulanan yaptırım." },
+        { word: "CELSELME", hint: "Mahkemenin oturuma başlaması." },
+        { word: "CUMHURIYET", hint: "Egemenliğin halka ait olduğu devlet yönetim biçimi." }
+      ],
+      D: [
+        { word: "DAVA", hint: "Mahkemede hak arama süreci." },
+        { word: "DELIL", hint: "Bir olayı ispat etmek için sunulan kanıt." },
+        { word: "DILEKCE", hint: "Yetkili makama yapılan yazılı başvuru belgesi." }
+      ],
+      E: [
+        { word: "ESAS", hint: "Davanın asıl konusu ve numarası." },
+        { word: "EYLEM", hint: "Hukuki sonuç doğuran fiil veya hareket." },
+        { word: "EHLIYETSIZ", hint: "Hukuki işlem yapma yetkisinden yoksun kişi." }
+      ],
+      F: [
+        { word: "FERMAN", hint: "Tarihi hükümdar buyruğu." },
+        { word: "FESIH", hint: "Sözleşmeyi geçersiz kılarak sona erdirme." },
+        { word: "FERAGAT", hint: "Kişinin bir haktan ya da davadan vazgeçmesi." }
+      ],
+      G: [
+        { word: "GOZALTI", hint: "Sorgulamak için kısa süreli özgürlüğü kısıtlama." },
+        { word: "GARANTI", hint: "Bir yükümlülüğü güvence altına alma taahhüdü." },
+        { word: "GECERSIZ", hint: "Hukuki geçerliliği olmayan işlem ya da belge." }
+      ],
+      H: [
+        { word: "HAKKIM", hint: "Hukuki açıdan korunan menfaat ve yetki." },
+        { word: "HAPIS", hint: "Özgürlüğü kısıtlayan ceza; tutukevi veya cezaevi." },
+        { word: "HUKUM", hint: "Mahkemenin yargılama sonucunda verdiği karar." }
+      ],
+      I: [
+        { word: "IHALE", hint: "Kamu alımlarında rekabetçi teklif süreci." },
+        { word: "IFLAS", hint: "Borçlunun ödeme gücünü yitirdiğinin hukuki tespiti." },
+        { word: "ITIRAZ", hint: "Bir karara veya işleme karşı yapılan hukuki başvuru." }
+      ],
+      J: [
+        { word: "JURI", hint: "Vatandaşlardan oluşan yargılama kurulu." },
+        { word: "JINAYAT", hint: "Ağır suçları konu alan klasik İslam hukuku dalı." }
+      ],
+      K: [
+        { word: "KARAR", hint: "Mahkemenin yargılama sonucundaki hükmü." },
+        { word: "KANUN", hint: "Yasama organı tarafından çıkarılan bağlayıcı kural." },
+        { word: "KOVUSTURMA", hint: "Savcının şüpheli hakkında dava açma eylemi." }
+      ],
+      L: [
+        { word: "LEHE", hint: "Sanık ya da ilgili lehine olan durum." },
+        { word: "LISANS", hint: "Bir şeyi kullanma ya da yapma hakkı veren belge." }
+      ],
+      M: [
+        { word: "MAHKEME", hint: "Yargı yetkisini kullanan resmi kurum." },
+        { word: "MUKTEZA", hint: "İdari makamın yazılı hukuki görüşü." },
+        { word: "MUCBIR", hint: "Kaçınılamaz zorunlu neden; mücbir sebep." }
+      ],
+      N: [
+        { word: "NIZAMNAME", hint: "Hiyerarşide kanunun altında yer alan kural." },
+        { word: "NAFAKA", hint: "Ayrılık ya da boşanma sonrası ödenen geçim desteği." },
+        { word: "NOTER", hint: "Belgeleri onaylayan ve tasdik eden hukuki kurum." }
+      ],
+      O: [
+        { word: "ONAMA", hint: "Üst mahkemenin alt mahkeme kararını uygun bulması." },
+        { word: "ORTAKLIK", hint: "İki ya da daha fazla kişinin ortak ticari girişimi." },
+        { word: "ONUS", hint: "İspat yükümlülüğü; kanıtlama sorumluluğu." }
+      ],
+      P: [
+        { word: "PATENT", hint: "Buluşa verilen yasal koruma belgesi." },
+        { word: "PROTOKOL", hint: "Kurumlar arası iş birliğini düzenleyen resmi belge." },
+        { word: "PRENSIP", hint: "Hukuki sistemin dayandığı temel kural ya da ilke." }
+      ],
+      Q: [
+        { word: "QUOTA", hint: "Hukuki alanda uygulanan miktar veya oran sınırı." }
+      ],
+      R: [
+        { word: "RESMI", hint: "Devlet ya da yetkili merci tarafından onaylanan." },
+        { word: "RAPOR", hint: "Olayları veya tespitleri belgeleyen resmi yazı." },
+        { word: "RUHSAT", hint: "Bir faaliyetin yapılmasına izin veren resmi belge." }
+      ],
+      S: [
+        { word: "SAVCI", hint: "Kamu adına suçlamaları yürüten hukuk görevlisi." },
+        { word: "SOZLESME", hint: "Taraflar arasında hak ve yükümlülük doğuran anlaşma." },
+        { word: "SULH", hint: "Tarafların anlaşmasıyla davayı sona erdirme." }
+      ],
+      T: [
+        { word: "TAZMINAT", hint: "Zarar karşılığında ödenen parasal telafi." },
+        { word: "TAPU", hint: "Taşınmaz mülkiyetini gösteren resmi sicil belgesi." },
+        { word: "TUTUKLAMA", hint: "Şüphelinin kaçmasını önlemek amacıyla özgürlüğünü kısıtlama." }
+      ],
+      U: [
+        { word: "UZLASMA", hint: "Tarafların anlaşarak davayı sonlandırması." },
+        { word: "USUL", hint: "Yargılama sürecinde izlenen yöntem ve kurallar." },
+        { word: "UCRET", hint: "Yapılan iş karşılığında ödenen bedel." }
+      ],
+      V: [
+        { word: "VEKALETNAME", hint: "Birine adınıza hareket etme yetkisi veren belge." },
+        { word: "VASIYETNAME", hint: "Ölümden sonra malların nasıl paylaşılacağını belirten belge." },
+        { word: "VETO", hint: "Bir kararı ya da yasayı engelleme yetkisi." }
+      ],
+      W: [
+        { word: "WARRANTY", hint: "Ürün güvencesi ve yasal garanti taahhüdü." }
+      ],
+      X: [
+        { word: "XEROGRAFI", hint: "Belge kopyalamada kullanılan elektrostatik teknik." }
+      ],
+      Y: [
+        { word: "YARGITAY", hint: "Türkiye'nin en yüksek yargı mercii." },
+        { word: "YARGI", hint: "Devletin yargı yetkisini kullanan kurum ve sistem." },
+        { word: "YASA", hint: "Yasama organı tarafından çıkarılan hukuk kuralı." }
+      ],
+      Z: [
+        { word: "ZAPT", hint: "Mülkiyet ya da delile mahkemece el koyma." },
+        { word: "ZIMMET", hint: "Kamu görevlisinin görevi nedeniyle zimmetine para geçirmesi." },
+        { word: "ZAMANASIMI", hint: "Hakkın belirli süre kullanılmaması nedeniyle düşmesi." }
+      ]
     }
   }
 };
+
 
 const ALPHABET = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('');
 
@@ -807,18 +1296,22 @@ let state = {};
 
 function initState(fieldKey) {
   const field = FIELDS[fieldKey];
+  // Her harf için havuzdan rastgele bir terim seç
+  const selectedTerms = {};
+  Object.keys(field.terms).forEach(letter => {
+    const pool = field.terms[letter];
+    selectedTerms[letter] = pool[Math.floor(Math.random() * pool.length)];
+  });
   state = {
     fieldKey,
-    terms: field.terms,
+    terms: selectedTerms,
     queue: [...ALPHABET],
     current: 0,
     currentLetter: ALPHABET[0],
     score: 0,
-    hints: 0,
     timeLeft: 360,
     timerInterval: null,
     guesses: [],
-    revealedIndices: [],
     wordLog: {},
     gameOver: false
   };
@@ -883,6 +1376,7 @@ function checkRedFlash() {
 // ── ALPHA BAR ────────────────────────────────────────────────
 function renderAlphaBar() {
   const bar = $('alpha-bar');
+  bar.style.transition = 'none'; // no animation on first build
   bar.innerHTML = '';
   ALPHABET.forEach(l => {
     const cell = document.createElement('div');
@@ -891,19 +1385,38 @@ function renderAlphaBar() {
     cell.textContent = l;
     bar.appendChild(cell);
   });
-  updateAlphaBar();
+  updateAlphaBar(false); // false = no slide animation yet
 }
 
-function updateAlphaBar() {
+function updateAlphaBar(animate = true) {
+  // 1. Apply colour classes
   ALPHABET.forEach(l => {
     const cell = $('ac-' + l);
     if (!cell) return;
     cell.className = 'alpha-cell';
     const log = state.wordLog[l];
-    if (l === state.currentLetter) cell.classList.add('current');
-    else if (log.status === 'correct') cell.classList.add('done');
-    else if (log.status === 'skipped') cell.classList.add('skipped');
+    if (l === state.currentLetter)      cell.classList.add('current');
+    else if (log.status === 'correct')  cell.classList.add('done');
+    else if (log.status === 'skipped')  cell.classList.add('skipped');
+    else if (log.status === 'timeout')  cell.classList.add('timeout');
   });
+
+  // 2. Centre the current letter in the wrapper
+  const bar     = $('alpha-bar');
+  const wrapper = $('alpha-bar-wrapper');
+  const current = $('ac-' + state.currentLetter);
+  if (!bar || !wrapper || !current) return;
+
+  // Enable/disable transition for smooth slide vs instant first paint
+  bar.style.transition = animate
+    ? 'transform 0.45s cubic-bezier(0.34, 1.3, 0.64, 1)'
+    : 'none';
+
+  // offsetLeft is relative to the bar (its offsetParent)
+  const wrapperMid = wrapper.offsetWidth / 2;
+  const cellMid    = current.offsetLeft + current.offsetWidth / 2;
+  bar.style.transform = `translateX(${wrapperMid - cellMid}px)`;
+
   $('progress-text').textContent = `${state.currentLetter} harfinde`;
 }
 
@@ -912,7 +1425,6 @@ function loadCurrentWord() {
   const letter = state.currentLetter;
   const term = state.terms[letter];
   state.guesses = [];
-  state.revealedIndices = [];
   $('current-letter-badge').textContent = `${letter} Harfi`;
   $('word-hint').textContent = term.hint;
   $('guesses-history').innerHTML = '';
@@ -929,16 +1441,11 @@ function renderWordDisplay() {
   const word = state.terms[letter].word;
   const container = $('word-display');
   container.innerHTML = '';
-  word.split('').forEach((ch, i) => {
+  word.split('').forEach((_, i) => {
     const box = document.createElement('div');
     box.className = 'letter-box';
     box.id = `lb-${i}`;
-    if (state.revealedIndices.includes(i)) {
-      box.textContent = ch;
-      box.classList.add('revealed');
-    } else {
-      box.textContent = '';
-    }
+    box.textContent = '';
     container.appendChild(box);
   });
 }
@@ -1056,19 +1563,6 @@ function skipWord() {
   nextWord();
 }
 
-// ── HINT ─────────────────────────────────────────────────────
-function useHint() {
-  const letter = state.currentLetter;
-  const word = state.terms[letter].word;
-  const unRevealed = word.split('').map((_, i) => i).filter(i => !state.revealedIndices.includes(i));
-  if (unRevealed.length === 0) return;
-  const idx = unRevealed[Math.floor(Math.random() * unRevealed.length)];
-  state.revealedIndices.push(idx);
-  state.score = Math.max(0, state.score - 50);
-  state.hints++;
-  $('score-display').textContent = state.score;
-  renderWordDisplay();
-}
 
 // ── NEXT WORD ────────────────────────────────────────────────
 function nextWord() {
@@ -1099,7 +1593,7 @@ function endGame() {
 
   // Final score calc
   const correctCount = ALPHABET.filter(l => state.wordLog[l].status === 'correct').length;
-  const finalScore = (correctCount * 100) + (state.timeLeft * 5) - (state.hints * 50);
+  const finalScore = (correctCount * 100) + (state.timeLeft * 5);
   state.score = Math.max(0, finalScore);
 
   renderResultScreen();
@@ -1150,7 +1644,6 @@ function resetGame() {
 // ── EVENT LISTENERS ──────────────────────────────────────────
 $('btn-guess').onclick = submitGuess;
 $('btn-skip').onclick = skipWord;
-$('btn-hint').onclick = useHint;
 $('guess-input').addEventListener('keydown', e => { if (e.key === 'Enter') submitGuess(); });
 
 // ── BOOT ──────────────────────────────────────────────────────
